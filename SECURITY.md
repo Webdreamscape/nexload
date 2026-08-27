@@ -20,7 +20,7 @@ We take security vulnerabilities seriously. If you discover a security issue, pl
 
 Instead, report vulnerabilities by:
 
-1. **Email**: Send details to [security contact email]
+1. **Email**: Send details to hello@webdreamscape.com
 2. **GitHub Security Advisories**: Use [GitHub's private vulnerability reporting](https://github.com/Webdreamscape/nexload/security/advisories/new)
 
 ### What to Include
