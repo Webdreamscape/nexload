@@ -39,9 +39,10 @@
         download.total_size === 0 ? 0 : Math.round((download.downloaded_size / download.total_size) * 100)
     );
     let isPaused = $derived(download.status === "Paused");
+    let isQueued = $derived(download.status === "Queued");
 </script>
 
-<div class="download-card" class:paused={isPaused}>
+<div class="download-card" class:paused={isPaused} class:queued={isQueued}>
     <div class="download-header">
         <div class="download-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -50,7 +51,12 @@
             </svg>
         </div>
         <div class="download-info">
-            <h3 class="download-name">{download.file_name}</h3>
+            <div class="download-name-row">
+                <h3 class="download-name">{download.file_name}</h3>
+                {#if isQueued}
+                    <span class="status-badge queued">Queued</span>
+                {/if}
+            </div>
             <p class="download-url">{download.url}</p>
         </div>
         <div class="download-actions">
@@ -158,6 +164,31 @@
 
     .download-card.paused {
         opacity: 0.75;
+    }
+
+    .download-card.queued {
+        border-color: var(--color-glass-border);
+        opacity: 0.9;
+    }
+
+    .download-name-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .status-badge {
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 4px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-badge.queued {
+        background: var(--color-glass-4);
+        color: var(--color-text-secondary);
     }
 
     .download-header {

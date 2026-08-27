@@ -1,5 +1,12 @@
 <script lang="ts">
-    import { createDownload } from "../services/tauriService";
+    import { onMount } from "svelte";
+    import {
+        createDownload,
+        getDownloads,
+        pauseDownload as pauseDownloadApi,
+        resumeDownload as resumeDownloadApi,
+        cancelDownload as cancelDownloadApi
+    } from "../services/tauriService";
     import type { Download, DownloadStatus } from "../types/download";
     import { NavItem, StatCard, Button, Modal, Input, DownloadCard, ThemeToggle } from "$lib/components";
     import { theme } from "$lib/stores/theme";
@@ -24,53 +31,20 @@
     // Search
     let searchQuery = $state("");
 
-    // Mock Data for Demo
-    let downloads = $state<Download[]>([
-        {
-            id: "1",
-            url: "https://releases.ubuntu.com/24.04/ubuntu-24.04-desktop-amd64.iso",
-            file_name: "ubuntu-24.04-desktop-amd64.iso",
-            destination: "~/Downloads",
-            total_size: 5748019200,
-            downloaded_size: 4712775680,
-            status: "Downloading",
-            download_type: "Https",
-            speed: 88670208,
-        },
-        {
-            id: "2",
-            url: "https://download.mozilla.org/firefox-latest.dmg",
-            file_name: "Firefox-128.0.dmg",
-            destination: "~/Downloads",
-            total_size: 157286400,
-            downloaded_size: 157286400,
-            status: "Completed",
-            download_type: "Https",
-            speed: 0,
-        },
-        {
-            id: "3",
-            url: "https://download.docker.com/mac/stable/Docker.dmg",
-            file_name: "Docker.dmg",
-            destination: "~/Downloads",
-            total_size: 734003200,
-            downloaded_size: 367001600,
-            status: "Paused",
-            download_type: "Https",
-            speed: 0,
-        },
-        {
-            id: "4",
-            url: "https://example.com/file.zip",
-            file_name: "project-assets.zip",
-            destination: "~/Downloads",
-            total_size: 0,
-            downloaded_size: 0,
-            status: "Queued",
-            download_type: "Https",
-            speed: 0,
-        },
-    ]);
+    // Downloads state - initialized from backend
+    let downloads = $state<Download[]>([]);
+    let isLoading = $state(true);
+
+    // Load downloads from backend on mount
+    onMount(async () => {
+        try {
+            downloads = await getDownloads();
+        } catch (error) {
+            console.error("Failed to load downloads:", error);
+        } finally {
+            isLoading = false;
+        }
+    });
 
     // Computed Stats
     let stats = $derived({
@@ -82,7 +56,7 @@
         failed: downloads.filter(d => d.status === "Failed").length,
     });
 
-    let activeDownloads = $derived(downloads.filter(d => d.status === "Downloading" || d.status === "Paused"));
+    let activeDownloads = $derived(downloads.filter(d => d.status === "Downloading" || d.status === "Paused" || d.status === "Queued"));
     let totalSpeed = $derived(downloads.reduce((sum, d) => sum + d.speed, 0));
 
     // Utility Functions
@@ -152,19 +126,30 @@
         addError = "";
     }
 
-    function togglePause(download: Download): void {
-        const idx = downloads.findIndex(d => d.id === download.id);
-        if (idx !== -1) {
-            downloads[idx] = {
-                ...downloads[idx],
-                status: downloads[idx].status === "Paused" ? "Downloading" : "Paused",
-                speed: downloads[idx].status === "Paused" ? 52428800 : 0,
-            };
+    async function togglePause(download: Download): Promise<void> {
+        try {
+            let updatedDownload: Download;
+            if (download.status === "Paused") {
+                updatedDownload = await resumeDownloadApi(download.id);
+            } else {
+                updatedDownload = await pauseDownloadApi(download.id);
+            }
+            const idx = downloads.findIndex(d => d.id === download.id);
+            if (idx !== -1) {
+                downloads[idx] = updatedDownload;
+            }
+        } catch (error) {
+            console.error("Failed to toggle pause:", error);
         }
     }
 
-    function cancelDownload(download: Download): void {
-        downloads = downloads.filter(d => d.id !== download.id);
+    async function handleCancelDownload(download: Download): Promise<void> {
+        try {
+            await cancelDownloadApi(download.id);
+            downloads = downloads.filter(d => d.id !== download.id);
+        } catch (error) {
+            console.error("Failed to cancel download:", error);
+        }
     }
 
     // Keyboard shortcuts
@@ -385,13 +370,13 @@
                     <!-- Active Downloads Section -->
                     {#if activeDownloads.length > 0}
                         <section class="dashboard-section">
-                            <h2 class="section-title">Active Downloads</h2>
+                            <h2 class="section-title">Downloads</h2>
                             <div class="downloads-list">
                                 {#each activeDownloads as download (download.id)}
                                     <DownloadCard
                                         {download}
-                                        onTogglePause={() => togglePause(download)}
-                                        onCancel={() => cancelDownload(download)}
+                                        onTogglePause={() => void togglePause(download)}
+                                        onCancel={() => void handleCancelDownload(download)}
                                     />
                                 {/each}
                             </div>

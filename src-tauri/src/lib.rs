@@ -3,10 +3,14 @@ mod controllers;
 mod error;
 mod models;
 mod services;
+mod state;
 
 use controllers::DownloadController;
 use error::ApplicationError;
-use models::{Download,DownloadType};
+use models::{Download, DownloadStatus, DownloadType};
+use state::DownloadState;
+use tauri::State;
+use uuid::Uuid;
 
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -18,32 +22,80 @@ fn create_download(
     url: String,
     file_name: String,
     destination: String,
-) -> Result<Download, ApplicationError>{
+    state: State<DownloadState>,
+) -> Result<Download, ApplicationError> {
     let download_type = detect_download_type(&url)?;
     let controller = DownloadController::default();
-    controller.create_download(
-        url,
-        file_name,
-        destination,
-        download_type,
-    )
+    let download = controller.create_download(url, file_name, destination, download_type)?;
+    state.add_download(download.clone());
+    Ok(download)
+}
+
+#[tauri::command]
+fn get_downloads(state: State<DownloadState>) -> Vec<Download> {
+    state.get_all_downloads()
+}
+
+#[tauri::command]
+fn get_download(id: String, state: State<DownloadState>) -> Result<Download, ApplicationError> {
+    let uuid = Uuid::parse_str(&id)
+        .map_err(|e| ApplicationError::InvalidUrl(format!("Invalid download ID: {}", e)))?;
+    state
+        .get_download(uuid)
+        .ok_or_else(|| ApplicationError::InvalidUrl("Download not found".to_string()))
+}
+
+#[tauri::command]
+fn pause_download(id: String, state: State<DownloadState>) -> Result<Download, ApplicationError> {
+    let uuid = Uuid::parse_str(&id)
+        .map_err(|e| ApplicationError::InvalidUrl(format!("Invalid download ID: {}", e)))?;
+    state
+        .update_status(uuid, DownloadStatus::Paused)
+        .ok_or_else(|| ApplicationError::InvalidUrl("Download not found".to_string()))
+}
+
+#[tauri::command]
+fn resume_download(id: String, state: State<DownloadState>) -> Result<Download, ApplicationError> {
+    let uuid = Uuid::parse_str(&id)
+        .map_err(|e| ApplicationError::InvalidUrl(format!("Invalid download ID: {}", e)))?;
+    state
+        .update_status(uuid, DownloadStatus::Downloading)
+        .ok_or_else(|| ApplicationError::InvalidUrl("Download not found".to_string()))
+}
+
+#[tauri::command]
+fn cancel_download(id: String, state: State<DownloadState>) -> Result<Download, ApplicationError> {
+    let uuid = Uuid::parse_str(&id)
+        .map_err(|e| ApplicationError::InvalidUrl(format!("Invalid download ID: {}", e)))?;
+    state
+        .remove_download(uuid)
+        .ok_or_else(|| ApplicationError::InvalidUrl("Download not found".to_string()))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet])
+        .manage(DownloadState::new())
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            create_download,
+            get_downloads,
+            get_download,
+            pause_download,
+            resume_download,
+            cancel_download
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
 
 // Other functions
-fn detect_download_type(url: &str) -> Result<DownloadType, ApplicationError>{
+fn detect_download_type(url: &str) -> Result<DownloadType, ApplicationError> {
     let parsed_url = url::Url::parse(url)
         .map_err(|error| ApplicationError::InvalidUrl(error.to_string()))?;
-    
-    match parsed_url.scheme(){
+
+    match parsed_url.scheme() {
         "http" => Ok(DownloadType::Http),
         "https" => Ok(DownloadType::Https),
         "magnet" => Ok(DownloadType::Magnet),

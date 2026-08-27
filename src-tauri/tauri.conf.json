@@ -12,9 +12,9 @@
   "app": {
     "windows": [
       {
-        "title": "nexload",
-        "width": 800,
-        "height": 600
+        "title": "NexLoad — Download Without Limits",
+        "width": 1020,
+        "height": 800
       }
     ],
     "security": {
