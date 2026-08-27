@@ -89,7 +89,7 @@ Pre-built binaries will be available for:
 
 ```bash
 # Clone the repository
-git clone https://github.com/nipun23a/nexload.git
+git clone https://github.com/Webdreamscape/nexload.git
 cd nexload
 
 # Install frontend dependencies
