@@ -242,17 +242,19 @@ pnpm lint
 
 - [x] Project initialization
 - [x] Application architecture design
-- [ ] MVC structure implementation
-- [ ] Initial Svelte UI
-- [ ] Tauri communication layer
+- [x] MVC structure implementation (controllers, services, models)
+- [x] Initial Svelte UI with glass morphism design
+- [x] Tauri communication layer (IPC commands)
+- [x] State management (Rust backend + Svelte stores)
+- [x] Download data models (Download, DownloadStatus, DownloadType)
 
-### Phase 2 — Basic HTTP Downloader
+### Phase 2 — Basic HTTP Downloader 🚧
 
-- [ ] URL validation
-- [ ] HTTP/HTTPS download
-- [ ] Progress tracking
-- [ ] Speed & ETA calculation
-- [ ] Pause, resume, cancel
+- [x] URL validation and type detection (HTTP, HTTPS, Magnet)
+- [ ] HTTP/HTTPS download engine
+- [x] Progress tracking UI
+- [x] Speed & ETA calculation (UI ready)
+- [x] Pause, resume, cancel commands (backend + frontend connected)
 
 ### Phase 3 — Download Engine
 
