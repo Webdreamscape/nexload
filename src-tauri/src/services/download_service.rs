@@ -1,30 +1,54 @@
 use crate::{
+    engines::{http::HttpDownloadEngine, traits::DownloadEngine},
     error::ApplicationError,
-    models::{Download,DownloadType}
+    models::{Download, DownloadType},
 };
 
-#[derive(Debug,Default)]
-pub struct DownloadService;
+#[derive(Debug)]
+pub struct DownloadService{
+    http_engine: HttpDownloadEngine
+}
 
-impl DownloadService{
-    pub fn create_download(
+impl Default for DownloadService {
+    fn default() -> Self {
+        Self::new().expect("failed to initialize download service")
+    }
+}
+
+impl DownloadService {
+    pub fn new() -> Result<Self, ApplicationError>{
+        Ok(Self{
+            http_engine: HttpDownloadEngine::new()?,
+        })
+    }
+    pub async fn create_download(
         &self,
         url: String,
         file_name: String,
         destination: String,
         download_type: DownloadType,
-    ) -> Result<Download, ApplicationError>{
+    ) -> Result<Download, ApplicationError> {
         if url.trim().is_empty() {
             return Err(ApplicationError::InvalidUrl(
                 "URL cannot be empty".to_string(),
             ));
         }
-        Ok(Download::new(
+        let download = Download::new(
             url,
             file_name,
             destination,
             download_type,
-        ))
+        );
+
+        match download.download_type {
+            DownloadType::Http | DownloadType::Https => {
+                self.http_engine.download(&download).await?;
+            }
+
+            DownloadType::Torrent | DownloadType::Magnet => {
+                // Torrent engine will be implemented later
+            }
+        }
+        Ok(download)
     }
 }
-

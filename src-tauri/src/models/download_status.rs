@@ -1,6 +1,6 @@
-use  serde::{Deserialize, Serialize};
-#[derive(Debug,Clone,PartialEq,Eq,Serialize, Deserialize)]
-pub enum DownloadStatus{
+use serde::{Deserialize, Serialize};
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum DownloadStatus {
     Queued,
     Downloading,
     Paused,
@@ -8,4 +8,3 @@ pub enum DownloadStatus{
     Failed,
     Cancelled,
 }
-

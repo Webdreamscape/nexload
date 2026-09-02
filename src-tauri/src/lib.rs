@@ -1,5 +1,6 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 mod controllers;
+mod engines;
 mod error;
 mod models;
 mod services;
@@ -18,15 +19,17 @@ fn greet(name: &str) -> String {
 }
 
 #[tauri::command]
-fn create_download(
+async fn create_download(
     url: String,
     file_name: String,
     destination: String,
-    state: State<DownloadState>,
+    state: State<'_, DownloadState>,
 ) -> Result<Download, ApplicationError> {
     let download_type = detect_download_type(&url)?;
     let controller = DownloadController::default();
-    let download = controller.create_download(url, file_name, destination, download_type)?;
+    let download = controller
+        .create_download(url, file_name, destination, download_type)
+        .await?;
     state.add_download(download.clone());
     Ok(download)
 }
@@ -92,8 +95,8 @@ pub fn run() {
 
 // Other functions
 fn detect_download_type(url: &str) -> Result<DownloadType, ApplicationError> {
-    let parsed_url = url::Url::parse(url)
-        .map_err(|error| ApplicationError::InvalidUrl(error.to_string()))?;
+    let parsed_url =
+        url::Url::parse(url).map_err(|error| ApplicationError::InvalidUrl(error.to_string()))?;
 
     match parsed_url.scheme() {
         "http" => Ok(DownloadType::Http),
@@ -104,4 +107,3 @@ fn detect_download_type(url: &str) -> Result<DownloadType, ApplicationError> {
         ))),
     }
 }
-

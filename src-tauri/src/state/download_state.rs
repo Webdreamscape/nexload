@@ -45,4 +45,23 @@ impl DownloadState {
         let mut downloads = self.downloads.lock().unwrap();
         downloads.remove(&id)
     }
+
+    pub fn update_progress(
+        &self,
+        id: Uuid,
+        downloaded_size:u64,
+        total_size:u64,
+        speed:u64,
+    ) -> Option<Download> {
+        let mut downloads = self.downloads.lock().unwrap();
+        if let Some (download) = downloads.get_mut(&id){
+            download.downloaded_size = downloaded_size;
+            download.total_size = total_size;
+            download.speed = speed;
+
+            Some(download.clone())
+        }else {
+            None
+        }
+    }
 }

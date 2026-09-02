@@ -23,6 +23,10 @@ tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 thiserror = "2"
 url = "2.0.0"
+async-trait = "0.1"
 uuid = { version = "1", features = ["v4", "serde"] }
 serde_json = "1"
+reqwest = { version = "0.13.4", features = ["stream"] }
+tokio = { version = "1.53.1", features = ["fs", "io-util"] }
+futures-util = "0.3.34"
 
