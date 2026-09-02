@@ -256,7 +256,7 @@ fix(queue): resolve race condition in concurrent downloads
 
 docs(readme): update installation instructions
 
-refactor(engine): extract common download logic into trait
+refactor(engine): extract common download logic into traits
 
 test(http): add integration tests for pause/resume
 ```
