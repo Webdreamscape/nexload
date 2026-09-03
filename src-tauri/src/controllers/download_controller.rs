@@ -1,15 +1,26 @@
+use std::sync::Arc;
+use tauri::AppHandle;
 use crate::{
     error::ApplicationError,
     models::{Download, DownloadType},
     services::DownloadService,
 };
+use crate::state::DownloadState;
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct DownloadController {
     service: DownloadService,
 }
 
 impl DownloadController {
+    pub fn new(
+        state: Arc<DownloadState>,
+        app_handle: AppHandle,
+    ) -> Result<Self, ApplicationError> {
+        Ok(Self {
+            service: DownloadService::new(state, app_handle)?,
+        })
+    }
     pub async fn create_download(
         &self,
         url: String,

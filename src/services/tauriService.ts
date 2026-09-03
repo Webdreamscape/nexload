@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { Download } from "../types/download";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import type { Download, DownloadProgressEvent } from "../types/download";
 
 export interface CreateDownloadRequest {
     url: string;
@@ -37,4 +38,12 @@ export async function cancelDownload(id: string): Promise<Download> {
 
 export async function greet(name: string): Promise<string> {
     return invoke<string>("greet", { name });
+}
+
+export function onDownloadProgress(
+    callback: (event: DownloadProgressEvent) => void
+): Promise<UnlistenFn> {
+    return listen<DownloadProgressEvent>("download-progress", (event) => {
+        callback(event.payload);
+    });
 }

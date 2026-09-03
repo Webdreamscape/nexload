@@ -23,3 +23,11 @@ export interface Download {
     download_type: DownloadType
     speed: number;
 }
+
+export interface DownloadProgressEvent {
+    id: string;
+    downloaded_size: number;
+    total_size: number;
+    speed: number;
+    status: DownloadStatus;
+}

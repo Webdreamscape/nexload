@@ -1,13 +1,15 @@
 <script lang="ts">
-    import { onMount } from "svelte";
+    import { onMount, onDestroy } from "svelte";
     import {
         createDownload,
         getDownloads,
         pauseDownload as pauseDownloadApi,
         resumeDownload as resumeDownloadApi,
-        cancelDownload as cancelDownloadApi
+        cancelDownload as cancelDownloadApi,
+        onDownloadProgress
     } from "../services/tauriService";
-    import type { Download, DownloadStatus } from "../types/download";
+    import type { Download, DownloadStatus, DownloadProgressEvent } from "../types/download";
+    import type { UnlistenFn } from "@tauri-apps/api/event";
     import { NavItem, StatCard, Button, Modal, Input, DownloadCard, ThemeToggle } from "$lib/components";
     import { theme } from "$lib/stores/theme";
 
@@ -35,6 +37,21 @@
     let downloads = $state<Download[]>([]);
     let isLoading = $state(true);
 
+    // Real-time progress event subscription
+    let unlistenProgress: UnlistenFn | null = null;
+
+    function applyProgressEvent(event: DownloadProgressEvent): void {
+        const idx = downloads.findIndex(d => d.id === event.id);
+        if (idx === -1) return;
+        downloads[idx] = {
+            ...downloads[idx],
+            downloaded_size: event.downloaded_size,
+            total_size: event.total_size,
+            speed: event.speed,
+            status: event.status,
+        };
+    }
+
     // Load downloads from backend on mount
     onMount(async () => {
         try {
@@ -44,6 +61,16 @@
         } finally {
             isLoading = false;
         }
+
+        try {
+            unlistenProgress = await onDownloadProgress(applyProgressEvent);
+        } catch (error) {
+            console.error("Failed to subscribe to download progress:", error);
+        }
+    });
+
+    onDestroy(() => {
+        unlistenProgress?.();
     });
 
     // Computed Stats
